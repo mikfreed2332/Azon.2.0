@@ -1,4 +1,6 @@
 from decimal import Decimal
+
+from tests.conftest import store_manager
 from utils.data_generator import DataGenerator
 
 
@@ -28,33 +30,22 @@ class TestProducts:
         response = api_manager.products_api.get_product(product_id)
         assert response.json()["id"] == product_id
 
-    def test_create_product(self, api_manager, authenticated_manager, registered_admin):
-        categories_list = api_manager.categories_api.get_categories().json()
-        category_id = categories_list[0]["id"]
-        new_product = DataGenerator.generate_product_data(category_id)
-
-        created = None
-
+    def test_create_product(self, store_manager, admin_manager, category_id):
+        product_data = DataGenerator.generate_product_data(category_id)
+        product = store_manager.products_api.create_product(product_data).json()
         try:
-            response = api_manager.products_api.create_product(new_product)
-            created = response.json()
-
-            assert "id" in created
-            assert created["sku"] == new_product["sku"]
-            assert created["category_id"] == category_id
+            assert "id" in product
+            assert product["sku"] == product_data["sku"]
+            assert product["category_id"] == category_id
 
         finally:
-            if created and "id" in created:
-                api_manager.auth_api.authenticate((
-                    registered_admin["email"],
-                    registered_admin["password"]
-                ))
-                api_manager.products_api.delete_product(created["id"])
+            if "id" in product:
+                admin_manager.products_api.delete_product(product["id"])
 
-    def test_update_product(self, api_manager, created_product):
+    def test_update_product(self, store_manager, created_product):
         update_data = {"name": "Updated product name"}
 
-        response = api_manager.products_api.update_product(
+        response = store_manager.products_api.update_product(
             update_data, created_product["id"])
 
         updated_product = response.json()
@@ -62,27 +53,22 @@ class TestProducts:
         assert updated_product["id"] == created_product["id"]
         assert updated_product["name"] == update_data["name"]
 
-    def test_update_price(self, api_manager, created_product, registered_admin):
+    def test_update_price(self, admin_manager, created_product):
         new_price = 6999
-        api_manager.auth_api.authenticate((
-            registered_admin["email"],
-            registered_admin["password"]
-        ))
-        response = api_manager.products_api.update_price(created_product["id"], new_price)
+
+        response = admin_manager.products_api.update_price(created_product["id"], new_price)
         updated_product = response.json()
 
         assert updated_product["id"] == created_product["id"]
         assert Decimal(updated_product["price"]) == Decimal(str(new_price))
 
-    def test_delete_product(self, api_manager, authenticated_admin):
-        categories_list = api_manager.categories_api.get_categories().json()
-        category_id = categories_list[0]["id"]
+    def test_delete_product(self, admin_manager, category_id):
         new_product = DataGenerator.generate_product_data(category_id)
 
-        response = api_manager.products_api.create_product(new_product)
+        response = admin_manager.products_api.create_product(new_product)
         created = response.json()
-        api_manager.products_api.delete_product(created["id"], )
+        admin_manager.products_api.delete_product(created["id"], )
 
-        response = api_manager.products_api.get_product(created["id"])
+        response = admin_manager.products_api.get_product(created["id"])
 
         assert response.json()["is_available"] is False
