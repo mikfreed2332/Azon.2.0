@@ -1,14 +1,24 @@
+import pytest
+
 from data.users import UserData
 from utils.data_generator import DataGenerator
+from utils.marks import requires_admin, requires_manager
+
+pytestmark = [
+    pytest.mark.users,
+    pytest.mark.regression
+]
 
 
 class TestUsers:
 
+    @pytest.mark.negative
     def test_get_user_info_without_token(self, api_manager):
         response = api_manager.user_api.get_user_info(expected_status=401)
 
         assert response.json()["error"]["code"] == "TOKEN_MISSING"
 
+    @pytest.mark.smoke
     def test_get_user_info(self, api_manager, authenticated_user):
         response = api_manager.user_api.get_user_info()
 
@@ -37,14 +47,19 @@ class TestUsers:
 
         api_manager.auth_api.authenticate((authenticated_user["email"], new_password))
 
+    @pytest.mark.roles
+    @requires_manager
     def test_manager_role(self, api_manager, authenticated_manager):
         response = api_manager.user_api.get_user_info()
         assert response.json()["role"] == "MANAGER"
 
+    @pytest.mark.roles
+    @requires_admin
     def test_admin_role(self, api_manager, authenticated_admin):
         response = api_manager.user_api.get_user_info()
         assert response.json()["role"] == "ADMIN"
 
+    @pytest.mark.negative
     def test_register_with_invalid_invite_code(self, api_manager):
         user_data = UserData.registration_data(invite_code="invalid_code")
 
@@ -54,6 +69,7 @@ class TestUsers:
         )
         assert response.json()["error"]["code"] == "INVALID_INVITE_CODE"
 
+    @pytest.mark.roles
     def test_user_role(self, api_manager, registered_user):
         api_manager.auth_api.authenticate(
             (registered_user["email"], registered_user["password"])
@@ -62,6 +78,3 @@ class TestUsers:
         response = api_manager.user_api.get_user_info()
 
         assert response.json()["role"] == "USER"
-
-
-

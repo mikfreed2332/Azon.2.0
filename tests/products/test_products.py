@@ -1,11 +1,17 @@
-from decimal import Decimal
+import pytest
 
+from utils.marks import requires_manager, requires_admin
+from decimal import Decimal
 from tests.conftest import store_manager
 from utils.data_generator import DataGenerator
 
-
+pytestmark = [
+    pytest.mark.products,
+    pytest.mark.regression
+]
 class TestProducts:
 
+    @pytest.mark.smoke
     def test_get_products_returns_paginated_catalog(self, api_manager):
         response = api_manager.products_api.get_products()
 
@@ -30,6 +36,7 @@ class TestProducts:
         response = api_manager.products_api.get_product(product_id)
         assert response.json()["id"] == product_id
 
+    @requires_manager
     def test_create_product(self, store_manager, admin_manager, category_id):
         product_data = DataGenerator.generate_product_data(category_id)
         product = store_manager.products_api.create_product(product_data).json()
@@ -42,6 +49,7 @@ class TestProducts:
             if "id" in product:
                 admin_manager.products_api.delete_product(product["id"])
 
+    @requires_manager
     def test_update_product(self, store_manager, created_product):
         update_data = {"name": "Updated product name"}
 
@@ -72,3 +80,13 @@ class TestProducts:
         response = admin_manager.products_api.get_product(created["id"])
 
         assert response.json()["is_available"] is False
+
+    @pytest.mark.xfail(reason="AZON-142: фильтр in_stock=false не отбирает товары без остатка",
+    strict = True)
+
+    def test_filter_out_of_stock(self, api_manager):
+        response = api_manager.products_api.get_products(
+            params={"in_stock": False, "size": 100}
+        )
+        items = response.json()["items"]
+        assert all(item["stock"] == 0 for item in items)

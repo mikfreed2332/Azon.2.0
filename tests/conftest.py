@@ -1,6 +1,7 @@
 import pytest
 import requests
 
+from utils.marks import requires_admin
 from config.credentials import MANAGER_INVITE_CODE, ADMIN_INVITE_CODE
 from api.api_manager import ApiManager
 from data.users import UserData
@@ -98,3 +99,8 @@ def category_id():
     categories = manager.categories_api.get_categories().json()
     session.close()
     return categories[0]["id"]
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if "admin_manager" in item.fixturenames:
+            item.add_marker(requires_admin)
