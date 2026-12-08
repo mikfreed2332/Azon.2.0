@@ -6,6 +6,8 @@ from config.credentials import MANAGER_INVITE_CODE, ADMIN_INVITE_CODE
 from api.api_manager import ApiManager
 from data.users import UserData
 from utils.data_generator import DataGenerator
+from models.users import RegisteredUser, UserResponse
+from models.products import ProductResponse
 
 
 @pytest.fixture(scope="function")
@@ -16,56 +18,62 @@ def api_manager():
 
 
 @pytest.fixture()
-def registered_user(api_manager):
+def registered_user(api_manager) -> RegisteredUser:
     user_data = UserData.registration_data()
     response = api_manager.auth_api.register_user(user_data)
-    return {**user_data, "id": response.json()["id"]}
+    return RegisteredUser(
+        registration=user_data,
+        profile=UserResponse.model_validate(response.json())
+    )
 
 
 @pytest.fixture(scope="function")
-def authenticated_user(api_manager):
-    user_data = UserData.registration_data()
-    register_response = api_manager.auth_api.register_user(user_data)
-    api_manager.auth_api.authenticate((user_data["email"], user_data["password"]))
-    return {**user_data, "id": register_response.json()["id"]}
+def authenticated_user(api_manager, registered_user) -> RegisteredUser:
+    api_manager.auth_api.authenticate(registered_user.credentials)
+    return registered_user
 
 
 @pytest.fixture()
-def registered_manager(api_manager):
+def registered_manager(api_manager) -> RegisteredUser:
     manager_data = UserData.registration_data(invite_code=MANAGER_INVITE_CODE)
     response = api_manager.auth_api.register_user(manager_data)
-    return {**manager_data, "id": response.json()["id"]}
+    return RegisteredUser(
+        registration=manager_data,
+        profile=UserResponse.model_validate(response.json())
+    )
 
 
 @pytest.fixture()
-def registered_admin(api_manager):
+def registered_admin(api_manager) -> RegisteredUser:
     admin_data = UserData.registration_data(invite_code=ADMIN_INVITE_CODE)
     response = api_manager.auth_api.register_user(admin_data)
-    return {**admin_data, "id": response.json()["id"]}
+    return RegisteredUser(
+        registration=admin_data,
+        profile=UserResponse.model_validate(response.json())
+    )
 
 
 @pytest.fixture()
-def authenticated_manager(api_manager, registered_manager):
-    api_manager.auth_api.authenticate((registered_manager["email"],
-                                       registered_manager["password"]))
+def authenticated_manager(api_manager, registered_manager) -> RegisteredUser:
+    api_manager.auth_api.authenticate(registered_manager.credentials)
     return registered_manager
 
 
 @pytest.fixture()
-def authenticated_admin(api_manager, registered_admin):
-    api_manager.auth_api.authenticate((registered_admin["email"],
-                                       registered_admin["password"]))
+def authenticated_admin(api_manager, registered_admin) -> RegisteredUser:
+    api_manager.auth_api.authenticate(registered_admin.credentials)
     return registered_admin
 
 
 @pytest.fixture()
 def created_product(admin_manager, category_id):
     product_data = DataGenerator.generate_product_data(category_id)
-    product = admin_manager.products_api.create_product(product_data).json()
+    response = admin_manager.products_api.create_product(product_data)
+    product = ProductResponse.model_validate(response.json())
 
     yield product
 
-    admin_manager.products_api.delete_product(product["id"])
+    admin_manager.products_api.delete_product(product.id)
 
 
 def _manager_with_role(invite_code):
@@ -74,7 +82,7 @@ def _manager_with_role(invite_code):
     user_data = UserData.registration_data(invite_code=invite_code)
 
     manager.auth_api.register_user(user_data)
-    manager.auth_api.authenticate((user_data["email"], user_data["password"]))
+    manager.auth_api.authenticate((user_data.email, user_data.password))
     return manager, session
 
 
@@ -99,6 +107,7 @@ def category_id():
     categories = manager.categories_api.get_categories().json()
     session.close()
     return categories[0]["id"]
+
 
 def pytest_collection_modifyitems(items):
     for item in items:

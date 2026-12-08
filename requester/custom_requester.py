@@ -1,6 +1,8 @@
 import logging
 import json
 
+from pydantic import BaseModel
+
 DEFAULT_TIMEOUT = 10
 
 logger = logging.getLogger("azon_tests")
@@ -15,6 +17,10 @@ class CustomRequester:
 
     def send_request(self, method, endpoint, expected_status=200, **kwargs):
         url = f"{self.base_url}{endpoint}"
+        if isinstance(kwargs.get("json"), BaseModel):
+            kwargs["json"] = kwargs["json"].model_dump(
+                mode="json", exclude_none=True
+            )
         kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
 
         response = self.session.request(method, url, **kwargs)
