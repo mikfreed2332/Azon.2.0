@@ -72,13 +72,13 @@ class TestProducts:
         assert updated_product.name == update_data["name"]
 
     def test_update_price(self, admin_manager, created_product):
-        new_price = 6999
+        new_price = DataGenerator.price_data(current_price=created_product.price)
 
         response = admin_manager.products_api.update_price(created_product.id, new_price)
         updated_product = ProductResponse.model_validate(response.json())
 
         assert updated_product.id == created_product.id
-        assert updated_product.price == new_price
+        assert updated_product.price == new_price.price
 
     def test_delete_product(self, admin_manager, category_id):
         new_product = DataGenerator.generate_product_data(category_id)

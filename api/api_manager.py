@@ -3,7 +3,7 @@ from api.products_api import ProductsAPI
 from api.payment_api import PaymentAPI
 from api.user_api import UserAPI
 from api.categories_api import CategoriesAPI
-
+from api.cart_api import CartAPI
 
 class ApiManager:
     """Единая точка доступа ко всем API стенда"""
@@ -15,3 +15,4 @@ class ApiManager:
         self.products_api = ProductsAPI(session)
         self.payment_api = PaymentAPI(session)
         self.categories_api = CategoriesAPI(session)
+        self.cart_api = CartAPI(session)

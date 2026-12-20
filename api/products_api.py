@@ -27,9 +27,9 @@ class ProductsAPI(CustomRequester):
         return self.send_request("PATCH", f"{self.PRODUCT_ENDPOINT}/{product_id}",
                                  json=product_data, expected_status=expected_status)
 
-    def update_price(self, product_id, price, expected_status=200):
+    def update_price(self, product_id, data, expected_status=200):
         return self.send_request("PATCH", f"{self.PRODUCT_ENDPOINT}/{product_id}/price",
-                                 json={"price": price}, expected_status=expected_status)
+                                 json=data, expected_status=expected_status)
 
     def delete_product(self, product_id, expected_status=204 ):
         return self.send_request("DELETE", f"{self.PRODUCT_ENDPOINT}/{product_id}",

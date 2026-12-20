@@ -39,3 +39,20 @@ class ProductsPage(BaseModel):
     page: int
     size: int
     pages: int
+
+
+class CartItemAddRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: UUID
+    quantity: int = Field(ge=1, le=100)
+
+
+class ProductPriceUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    price: Decimal = Field(
+        gt=0,
+        le=1_000_000,
+        decimal_places=2,
+    )

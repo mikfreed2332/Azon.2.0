@@ -1,6 +1,9 @@
 import random
 import uuid
 
+from uuid import UUID
+from decimal import Decimal
+from models.products import CartItemAddRequest, ProductPriceUpdateRequest
 from decimal import Decimal
 from faker import Faker
 from models.products import ProductRequest
@@ -32,3 +35,21 @@ class DataGenerator:
             stock=random.randint(1, 100),
             category_id=category_id
         )
+
+    @staticmethod
+    def cart_item_data(product_id: UUID, quantity: int = 1) -> CartItemAddRequest:
+        return CartItemAddRequest(
+            product_id=product_id,
+            quantity=quantity,
+        )
+
+    @staticmethod
+    def price_data(
+            current_price: Decimal | str | None = None,
+    ) -> ProductPriceUpdateRequest:
+        price = Decimal("19990.00")
+
+        if current_price is not None and Decimal(str(current_price)) == price:
+            price = Decimal("19991.00")
+
+        return ProductPriceUpdateRequest(price=price)

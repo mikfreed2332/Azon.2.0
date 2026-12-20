@@ -8,6 +8,7 @@ from data.users import UserData
 from utils.data_generator import DataGenerator
 from models.users import RegisteredUser, UserResponse
 from models.products import ProductResponse
+from db.db_manager import DBManager
 
 
 @pytest.fixture(scope="function")
@@ -113,3 +114,23 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if "admin_manager" in item.fixturenames:
             item.add_marker(requires_admin)
+
+
+@pytest.fixture(scope="session")
+def db():
+    manager = DBManager()
+    yield manager
+    manager.close()
+
+
+@pytest.fixture()
+def created_order(api_manager, authenticated_user, created_product):
+    cart_data = DataGenerator.cart_item_data(created_product.id)
+
+    api_manager.cart_api.add_item(cart_data)
+    response = api_manager.payment_api.checkout()
+    order = response.json()
+
+    yield order
+
+    api_manager.payment_api.cancel_order(order["id"])
